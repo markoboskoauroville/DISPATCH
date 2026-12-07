@@ -19,7 +19,8 @@ struct LedgerRow: Codable {
     var project: String, who: String, resource: String
 }
 struct Txn: Codable { var key: String, service: String, name: String, credits: Double, action: String, at: Double }
-struct Price: Codable { var service: String, model: String, kind: String, unit: String, credits: Double; var freeRoute: Bool; var freeUntil: String?; var note: String }
+struct Price: Codable { var service: String, model: String, kind: String, unit: String, credits: Double; var freeRoute: Bool; var freeUntil: String?; var note: String
+                        var freeFrom: String? = nil }
 struct ServiceCfg: Codable { var plan: String; var eurPerCredit: Double; var billingDay: Int; var balance: Double?; var balanceAt: Double? }
 struct SpendCfg: Codable { var services: [String: ServiceCfg]; var prices: [Price] }
 
@@ -35,18 +36,20 @@ final class Ledger {
         services: ["higgsfield": ServiceCfg(plan: "ULTRA monthly (99 EUR first month, then 129 EUR; 3,000 credits)", eurPerCredit: 0.033, billingDay: 7, balance: 2895, balanceAt: 1796608800),
                    "suno": ServiceCfg(plan: "(set the plan)", eurPerCredit: 0, billingDay: 1, balance: nil, balanceAt: nil)],
         prices: [
-            Price(service: "higgsfield", model: "Nano Banana Pro", kind: "image", unit: "picture", credits: 2, freeRoute: true, freeUntil: "2026-12-14", note: "web only, Unlimited switch ON, up to 2K, 2 at a time; 4K costs 4; connector always charges"),
-            Price(service: "higgsfield", model: "Nano Banana 2", kind: "image", unit: "picture", credits: 2, freeRoute: true, freeUntil: "2026-12-14", note: "web only, 7-day unlimited"),
-            Price(service: "higgsfield", model: "Seedream 5.0 Pro", kind: "image", unit: "picture", credits: 2, freeRoute: true, freeUntil: "2026-12-14", note: "web only, 7-day unlimited"),
-            Price(service: "higgsfield", model: "GPT Image 2.6", kind: "image", unit: "picture", credits: 2, freeRoute: true, freeUntil: "2026-12-14", note: "low/medium only, 7-day unlimited"),
-            Price(service: "higgsfield", model: "Nano Banana", kind: "image", unit: "picture", credits: 1, freeRoute: true, freeUntil: "2027-12-07", note: "365 days unlimited on web while subscribed (not yet verified on the account)"),
-            Price(service: "higgsfield", model: "Seedream 4.5", kind: "image", unit: "picture", credits: 1, freeRoute: true, freeUntil: "2027-12-07", note: "365 days unlimited on web, up to 4K"),
-            Price(service: "higgsfield", model: "Flux.2 Pro", kind: "image", unit: "picture", credits: 1, freeRoute: true, freeUntil: "2027-12-07", note: "365 days unlimited on web, up to 2K"),
-            Price(service: "higgsfield", model: "Kling O1 Image", kind: "image", unit: "picture", credits: 1, freeRoute: true, freeUntil: "2027-12-07", note: "365 days unlimited on web"),
+            Price(service: "higgsfield", model: "Nano Banana Pro", kind: "image", unit: "picture", credits: 2, freeRoute: true, freeUntil: "2026-12-14", note: "web only, Unlimited switch ON, up to 2K, 2 at a time; 4K costs 4; connector always charges", freeFrom: "2026-12-07"),
+            Price(service: "higgsfield", model: "Nano Banana 2", kind: "image", unit: "picture", credits: 2, freeRoute: true, freeUntil: "2026-12-14", note: "web only, 7-day unlimited", freeFrom: "2026-12-07"),
+            Price(service: "higgsfield", model: "Seedream 5.0 Pro", kind: "image", unit: "picture", credits: 2, freeRoute: true, freeUntil: "2026-12-14", note: "web only, 7-day unlimited", freeFrom: "2026-12-07"),
+            Price(service: "higgsfield", model: "GPT Image 2.6", kind: "image", unit: "picture", credits: 2, freeRoute: true, freeUntil: "2026-12-14", note: "low/medium only, 7-day unlimited", freeFrom: "2026-12-07"),
+            Price(service: "higgsfield", model: "Nano Banana", kind: "image", unit: "picture", credits: 1, freeRoute: true, freeUntil: "2027-12-07", note: "365 days unlimited on web while subscribed (not yet verified on the account)", freeFrom: "2026-12-07"),
+            Price(service: "higgsfield", model: "Seedream 4.5", kind: "image", unit: "picture", credits: 1, freeRoute: true, freeUntil: "2027-12-07", note: "365 days unlimited on web, up to 4K", freeFrom: "2026-12-07"),
+            Price(service: "higgsfield", model: "Flux.2 Pro", kind: "image", unit: "picture", credits: 1, freeRoute: true, freeUntil: "2027-12-07", note: "365 days unlimited on web, up to 2K", freeFrom: "2026-12-07"),
+            Price(service: "higgsfield", model: "Kling O1 Image", kind: "image", unit: "picture", credits: 1, freeRoute: true, freeUntil: "2027-12-07", note: "365 days unlimited on web", freeFrom: "2026-12-07"),
             Price(service: "higgsfield", model: "Soul V2", kind: "image", unit: "picture", credits: 0, freeRoute: true, freeUntil: nil, note: "5,000 free gens a month"),
             Price(service: "higgsfield", model: "MiniMax H3", kind: "video", unit: "second", credits: 2, freeRoute: false, freeUntil: nil, note: "2K, 4-15 s; 15 s = 30 credits; the cheap video"),
             Price(service: "higgsfield", model: "MiniMax H3 Max", kind: "video", unit: "second", credits: 2.5, freeRoute: false, freeUntil: nil, note: "768p, 37.5 for 15 s"),
             Price(service: "higgsfield", model: "Seedance 2.5", kind: "video", unit: "clip", credits: 105, freeRoute: false, freeUntil: nil, note: "the site's default video model: dear (105 for one clip, 7.12.2026)"),
+            Price(service: "higgsfield", model: "Seedream 5.5", kind: "image", unit: "picture", credits: 2.5, freeRoute: false, freeUntil: nil, note: "seen at 2.5 credits a picture (4.12.2026)"),
+            Price(service: "higgsfield", model: "Kling v3.0", kind: "video", unit: "clip", credits: 22.5, freeRoute: false, freeUntil: nil, note: "seen at 22.5 credits a clip (5.12.2026)"),
             Price(service: "higgsfield", model: "Kling 3.0", kind: "video", unit: "clip", credits: 5, freeRoute: false, freeUntil: nil, note: "about 200 per 1,000 credits; 7-day unlimited is annual only"),
         ])
 
@@ -114,8 +117,9 @@ final class Ledger {
             let action = (it["action"] as? String ?? "").lowercased()
             let ts = it["created_at"] as? String ?? ""
             guard let date = iso.date(from: ts) ?? iso2.date(from: ts) else { bad += 1; continue }
-            let credits = num(it["credits"]) ?? 0
-            let key = "\(service)|\(ts)|\(name)|\(action)|\(credits)"
+            let raw = num(it["credits"]) ?? 0
+            let credits = abs(raw)           // the connector gives spends negative (-2), grants positive: kept as amounts
+            let key = "\(service)|\(ts)|\(name)|\(action)|\(raw)"
             if known.contains(key) { dup += 1; continue }
             known.insert(key)
             txns.append(Txn(key: key, service: service, name: name, credits: credits, action: action, at: date.timeIntervalSince1970))
@@ -143,7 +147,7 @@ final class Ledger {
         for v in ["audio", "voice", "speech", "music", "song", "sound"] where n.contains(v) { return "audio" }
         return "image"
     }
-    private func isSpend(_ t: Txn) -> Bool { t.action == "spend" || t.action == "deduct" }
+    private func isSpend(_ t: Txn) -> Bool { t.action == "spend" }      // grants, deducts (plan resets) and refunds are not generations
 
     /// spend transactions of a service that no ledger row claims (a ledger row of N claims up to N spends of its model
     /// within 30 min before to 10 min after it, nearest first)
@@ -206,7 +210,7 @@ final class Ledger {
                     if t.credits > 0 { paidN += 1 } else { freeN += 1 }
                     credits += t.credits
                     if t.credits > 0, let p = cfg.prices.first(where: { $0.service == s && $0.model.lowercased() == t.name.lowercased() }),
-                       p.freeRoute, let until = p.freeUntil, Ledger.day(until) > t.at { wouldFree += 1; wouldFreeCredits += t.credits }
+                       p.freeRoute, let until = p.freeUntil, Ledger.day(until) > t.at, Ledger.day(p.freeFrom ?? "2000-01-01") - 86400 <= t.at { wouldFree += 1; wouldFreeCredits += t.credits }
                 }
                 for t in tr where t.action == "refund" { credits -= t.credits }
             } else {
@@ -219,7 +223,7 @@ final class Ledger {
             if !truth {
                 for r in lr where !r.free && r.credits > 0 {
                     if let p = cfg.prices.first(where: { $0.service == s && $0.model.lowercased() == r.model.lowercased() }),
-                       p.freeRoute, let until = p.freeUntil, Ledger.day(until) > r.at { wouldFree += r.count; wouldFreeCredits += r.credits }
+                       p.freeRoute, let until = p.freeUntil, Ledger.day(until) > r.at, Ledger.day(p.freeFrom ?? "2000-01-01") - 86400 <= r.at { wouldFree += r.count; wouldFreeCredits += r.credits }
                 }
             }
             for r in lr {
@@ -247,7 +251,7 @@ final class Ledger {
         return ["period": period, "services": out, "by_project": table(byProject), "by_model": table(byModel), "by_worker": table(byWorker),
                 "unassigned": unassignedAll, "would_have_been_free": ["count": wouldFree, "credits": wouldFreeCredits],
                 "prices": cfg.prices.map { ["service": $0.service, "model": $0.model, "kind": $0.kind, "unit": $0.unit, "credits": $0.credits,
-                                            "free_route": $0.freeRoute, "free_until": $0.freeUntil ?? "", "note": $0.note] as [String: Any] }]
+                                            "free_route": $0.freeRoute, "free_until": $0.freeUntil ?? "", "free_from": $0.freeFrom ?? "", "note": $0.note] as [String: Any] }]
     }
 
     func csv() -> String {

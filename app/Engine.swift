@@ -15,6 +15,7 @@ struct Lease: Codable {
     var pid: Int32, pidStart: Double, app: String
     var since: Double, expires: Double, ttl: Double, waited: Double
     var project: String?             // v2: the project the work is for (the Spending tab)
+    var place: String?               // v4: where Marko was when it was granted (JSON from the client); given back on release
 }
 struct Waiter: Codable {
     var ticket: String, resource: String, who: String, what: String
@@ -37,6 +38,7 @@ final class Engine {
         Resource(name: "gpu-render", capacity: 1, rule: "a long render: Google Earth frames, Blender, long ffmpeg; one at a time", builtin: true),
         Resource(name: "speechify-batch", capacity: 1, rule: "a batch of Speechify voice renders (one account, one queue)", builtin: true),
         Resource(name: "google-earth", capacity: 1, rule: "Google Earth Pro: its window, its tour or movie export", builtin: true),
+        Resource(name: "chrome-extension-browser", capacity: 1, rule: "the Claude Chrome extension's selected browser/profile is ONE per session (select_browser moves every worker): hold it the whole time you work in one Chrome profile; say the profile in --what", builtin: true),
     ]
     static let MAX_TTL: Double = 4 * 3600
     static let WAITER_STALE: Double = 15
@@ -61,7 +63,9 @@ final class Engine {
         var list = Engine.DEFAULTS
         if let d = FileManager.default.contents(atPath: dir + "/resources.json"), let c = try? JSONDecoder().decode(Custom.self, from: d) {
             for r in c.resources where !list.contains(where: { $0.name == r.name }) { list.append(r) }
-            for r in c.resources { if let i = list.firstIndex(where: { $0.name == r.name }), r.builtin == false { list[i] = r } }
+            for r in c.resources where !Engine.DEFAULTS.contains(where: { $0.name == r.name }) {
+                if let i = list.firstIndex(where: { $0.name == r.name }) { list[i] = r }
+            }
         }
         resources = list
         if let d = FileManager.default.contents(atPath: dir + "/state.json"), let s = try? JSONDecoder().decode(Saved.self, from: d) {
@@ -202,7 +206,20 @@ final class Engine {
         let l = leases.remove(at: i)
         record("released", l.resource, l.who, l.what, "held \(Engine.dur(now - l.since))" + (why.isEmpty ? "" : ", " + why))
         save()
-        return (200, ["state": "released", "resource": l.resource, "held": Int(now - l.since)])
+        var r: [String: Any] = ["state": "released", "resource": l.resource, "held": Int(now - l.since), "app": l.app, "front_app": front]
+        if let p = l.place { r["place"] = p }
+        return (200, r)
+    }
+
+    /// v4: the client writes down where Marko was at the grant (app, window, Chrome tab); release gives it back
+    func setPlace(_ a: [String: Any]) -> (Int, [String: Any]) {
+        let token = a["token"] as? String ?? ""
+        lock.lock(); defer { lock.unlock() }
+        guard let i = leases.firstIndex(where: { $0.token == token }) else { return (404, ["error": "no such lease"]) }
+        if let p = a["place"] as? String { leases[i].place = p }
+        else if let d = a["place"], let j = try? JSONSerialization.data(withJSONObject: d) { leases[i].place = String(decoding: j, as: UTF8.self) }
+        save()
+        return (200, ["state": "place-kept"])
     }
 
     func define(_ a: [String: Any]) -> (Int, [String: Any]) {

@@ -14,6 +14,7 @@ struct Lease: Codable {
     var token: String, resource: String, who: String, what: String
     var pid: Int32, pidStart: Double, app: String
     var since: Double, expires: Double, ttl: Double, waited: Double
+    var project: String?             // v2: the project the work is for (the Spending tab)
 }
 struct Waiter: Codable {
     var ticket: String, resource: String, who: String, what: String
@@ -54,7 +55,7 @@ final class Engine {
 
     // MARK: start
 
-    func start() {
+    func start(quiet: Bool = false) {
         try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
         lock.lock()
         var list = Engine.DEFAULTS
@@ -72,6 +73,7 @@ final class Engine {
             }
         }
         lock.unlock()
+        if quiet { return }                  // --shot: read only, no event, no tick
         note("app-start", "", "Dispatcher", "v\(VERSION)", "\(leases.count) lease(s) remembered")
         let t = DispatchSource.makeTimerSource(queue: .global(qos: .userInitiated))
         t.schedule(deadline: .now() + 1, repeating: 1)
@@ -143,7 +145,8 @@ final class Engine {
         if marko[name] == nil && pos < free {
             waiters.removeAll { $0.ticket == w.ticket }
             let l = Lease(token: Engine.newId("t"), resource: name, who: who, what: what, pid: w.pid, pidStart: w.pidStart,
-                          app: app, since: now, expires: now + w.ttl, ttl: w.ttl, waited: now - w.since)
+                          app: app, since: now, expires: now + w.ttl, ttl: w.ttl, waited: now - w.since,
+                          project: (a["project"] as? String).flatMap { $0.isEmpty ? nil : $0 })
             leases.append(l)
             record("granted", l.resource, l.who, l.what, l.waited >= 1 ? "after waiting \(Engine.dur(l.waited))" : "at once")
             save()
@@ -240,6 +243,8 @@ final class Engine {
 
     // MARK: reading
 
+    func lease(_ token: String) -> Lease? { lock.lock(); defer { lock.unlock() }; return leases.first { $0.token == token } }
+
     func frontApp() -> [String: Any] { lock.lock(); defer { lock.unlock() }; return ["app": front, "bundle": frontBundle] }
 
     func status() -> [String: Any] {
@@ -251,7 +256,7 @@ final class Engine {
             var d: [String: Any] = ["name": r.name, "capacity": r.capacity, "rule": r.rule, "builtin": r.builtin,
                                     "state": marko[r.name] != nil ? "marko" : (hs.count >= r.capacity ? "held" : (hs.isEmpty ? "free" : "shared")),
                                     "holders": hs.map { l in ["token_hint": String(l.token.prefix(6)), "who": l.who, "what": l.what,
-                                                              "pid": Int(l.pid), "app": l.app, "since": l.since,
+                                                              "pid": Int(l.pid), "app": l.app, "since": l.since, "project": l.project ?? "",
                                                               "left": Int(max(0, l.expires - now))] as [String: Any] },
                                     "waiting": ws.map { ["who": $0.who, "what": $0.what, "waited": Int(now - $0.since)] as [String: Any] }]
             if let m = marko[r.name] { d["marko_since"] = m }

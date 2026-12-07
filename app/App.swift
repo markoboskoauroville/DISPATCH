@@ -7,7 +7,7 @@
 import AppKit
 import SwiftUI
 
-let VERSION = 1
+let VERSION = 2
 let APP_NAME = "Dispatcher (Mantra)"
 
 @main
@@ -31,7 +31,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func applicationDidFinishLaunching(_ n: Notification) {
         AppDelegate.shared = self
         NSApp.appearance = NSAppearance(named: .darkAqua)
+        // --shot <png>: draws both tabs off screen from the real state, writes nothing, shows nothing, quits
+        if let i = CommandLine.arguments.firstIndex(of: "--shot"), i + 1 < CommandLine.arguments.count {
+            Engine.shared.start(quiet: true); Ledger.shared.start(readOnly: true)
+            Shot.write(CommandLine.arguments[i + 1], model: model); exit(0)
+        }
         Engine.shared.start()
+        Ledger.shared.start()
         server.onState = { [weak self] s in DispatchQueue.main.async { self?.model.serverNote = s } }
         server.start()
         watchFront()

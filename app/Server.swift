@@ -9,6 +9,9 @@
 //   GET  /front                       the front app now
 //   POST /acquire  {resource, who, what, ttl, pid, app, ticket, since}   200 granted {token...} or 202 queued {ticket, position}
 //   POST /renew    {token, ttl?}      POST /release {token | ticket, why?}
+//   POST /ledger {token|who, service, kind, model, count, credits, free, seconds, note, project}   (v2, the Spending tab)
+//   POST /import {service, items:[{display_name, credits, action, created_at}], balance?}   GET /spending?period=today|week|month|all
+//   GET  /ledger.csv  {"csv": "..."}
 //   POST /define   {name, capacity, rule}       POST /marko {resource|"all", on}       POST /dismiss (clears the red lines)
 import Foundation
 import Network
@@ -100,6 +103,10 @@ final class Server {
         case ("POST", "/marko"):
             let on = (a["on"] as? Bool) ?? ((a["on"] as? String).map { ["on", "true", "1", "yes"].contains($0.lowercased()) } ?? true)
             return w(e.setMarko(a["resource"] as? String ?? "", on, by: a["who"] as? String ?? "Marko"))
+        case ("POST", "/ledger"): return w(Ledger.shared.log(a))
+        case ("POST", "/import"): return w(Ledger.shared.importTxns(a))
+        case ("GET", "/spending"): Ledger.shared.reloadCfg(); return (200, Ledger.shared.spending(q["period"] ?? "month"))
+        case ("GET", "/ledger.csv"): return (200, ["csv": Ledger.shared.csv()])
         case ("POST", "/dismiss"): e.dismissAlarms(); return (200, ["state": "dismissed"])
         default: return (404, ["error": "no such route: \(m) \(path)"])
         }

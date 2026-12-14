@@ -7,7 +7,7 @@
 import AppKit
 import SwiftUI
 
-let VERSION = 4
+let VERSION = 5
 let APP_NAME = "Dispatcher (Mantra)"
 
 @main
@@ -16,7 +16,7 @@ struct Main {
         let app = NSApplication.shared
         let delegate = AppDelegate()
         app.delegate = delegate
-        app.setActivationPolicy(.regular)
+        app.setActivationPolicy(.accessory)   // v5: no Dock icon, no menu-bar item, ever
         app.run()
     }
 }
@@ -26,7 +26,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     var window: NSWindow!
     let model = Model()
     let server = Server()
-    var item: NSStatusItem?
 
     func applicationDidFinishLaunching(_ n: Notification) {
         AppDelegate.shared = self
@@ -42,11 +41,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         server.start()
         watchFront()
         makeWindow()
-        makeMenuBarItem()
         model.start()
-        // `dispatch` starts it with --quiet when a worker needs a lease: no window then, only the menu-bar item
+        // `dispatch` starts it with --quiet when a worker needs a lease: no window then. v5: never a menu-bar item
+        // or Dock icon; the window opens with `open -a "Dispatcher (Mantra)"` or `dispatch show`
         let quiet = CommandLine.arguments.contains("--quiet")
-        if quiet { NSApp.setActivationPolicy(.accessory) } else { window.orderFrontRegardless() }
+        if !quiet { showWindow() }
         if UserDefaults.standard.bool(forKey: "onTop") { window.level = .floating }
         enforceOneTitle()
         DispatchQueue.main.async { self.enforceOneTitle() }
@@ -79,8 +78,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     func showWindow() {
-        NSApp.setActivationPolicy(.regular)
-        window.orderFrontRegardless()
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
         enforceOneTitle()
     }
 
@@ -92,26 +91,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             put(n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)
         }
     }
-
-    // MARK: menu bar: "DSP" and the number of resources held now; its menu lists them
-
-    func makeMenuBarItem() {
-        let it = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        it.button?.font = NSFont.monospacedSystemFont(ofSize: 11, weight: .bold)
-        it.button?.title = "DSP"
-        let menu = NSMenu()
-        menu.delegate = self
-        it.menu = menu
-        item = it
-    }
-    func updateMenuBar(held: Int, marko: Bool, alarm: Bool) {
-        item?.button?.title = "DSP" + (held > 0 ? " \(held)" : "") + (marko ? " M" : "") + (alarm ? " !" : "")
-        item?.button?.contentTintColor = alarm ? .systemRed : (marko ? .systemOrange : nil)
-    }
-
-    @objc func openWindow() { showWindow() }
-    @objc func markoKeyboard() { _ = Engine.shared.setMarko("keyboard", !Engine.shared.markoOn("keyboard")); model.refresh() }
-    @objc func turnOff() { DispatchQueue.main.async { NSApp.terminate(nil) } }
 
     /// one title only (MANTRA_MANIFEST modules/one-title-only.md): the system title is never drawn
     func enforceOneTitle() {
@@ -130,32 +109,4 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func applicationShouldHandleReopen(_ s: NSApplication, hasVisibleWindows: Bool) -> Bool { showWindow(); return true }
     func applicationShouldTerminateAfterLastWindowClosed(_ s: NSApplication) -> Bool { false }
-}
-
-extension AppDelegate: NSMenuDelegate {
-    func menuNeedsUpdate(_ menu: NSMenu) {
-        menu.removeAllItems()
-        menu.addItem(NSMenuItem(title: "Open Dispatcher", action: #selector(openWindow), keyEquivalent: ""))
-        menu.addItem(.separator())
-        let st = Engine.shared.status()
-        for r in (st["resources"] as? [[String: Any]] ?? []) {
-            let name = r["name"] as? String ?? ""
-            let hs = r["holders"] as? [[String: Any]] ?? []
-            let ws = r["waiting"] as? [[String: Any]] ?? []
-            var line = name + ": "
-            if (r["state"] as? String) == "marko" { line += "MARKO IS WORKING" }
-            else if hs.isEmpty { line += "free" }
-            else { line += hs.map { "\($0["who"] as? String ?? "")" }.joined(separator: ", ") }
-            if !ws.isEmpty { line += " · \(ws.count) waiting" }
-            let mi = NSMenuItem(title: line, action: nil, keyEquivalent: "")
-            mi.isEnabled = false
-            menu.addItem(mi)
-        }
-        menu.addItem(.separator())
-        let k = NSMenuItem(title: "Marko is working: keyboard", action: #selector(markoKeyboard), keyEquivalent: "")
-        k.state = Engine.shared.markoOn("keyboard") ? .on : .off
-        menu.addItem(k)
-        menu.addItem(NSMenuItem(title: "OFF (quit Dispatcher)", action: #selector(turnOff), keyEquivalent: ""))
-        for i in menu.items where i.action != nil { i.target = self }
-    }
 }

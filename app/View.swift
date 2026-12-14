@@ -66,8 +66,6 @@ final class Model: ObservableObject {
         history = s.history
         ticks += 1
         if tab == "spending" && (ticks % 5 == 1 || spend.isEmpty) { refreshSpend() }
-        AppDelegate.shared?.updateMenuBar(held: rows.filter { !$0.holders.isEmpty }.count,
-                                          marko: rows.contains { $0.state == "marko" }, alarm: !alarms.isEmpty)
     }
     func refreshSpend() { Ledger.shared.reloadCfg(); spend = Ledger.shared.spending(period) }
     static func clock(_ t: Double) -> String {
